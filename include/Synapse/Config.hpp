@@ -4,6 +4,8 @@
 #include <mbed.h>
 #include <chrono>
 
+//#define DEBUG
+
 namespace synapse {
    using mbed::I2C;
    using mbed::InterruptIn;

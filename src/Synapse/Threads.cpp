@@ -4,6 +4,11 @@
 
 
 namespace synapse {
+   #ifdef DEBUG
+      static volatile uint32_t producer_wakeups = 0;
+      static volatile uint32_t consumer_wakeups = 0;
+   #endif
+
    // Constants
    constexpr uint32_t DATA_READY_FLAG     = 0x1;
    constexpr uint32_t WINDOW_READY_FLAG   = 0x2;
@@ -31,15 +36,15 @@ namespace synapse {
       sample_arr[sample_buffer_ind].timestamp = (uint32_t)(((uint64_t)sample_count * 1000) / IMU_ODR_HZ);
       sample_count++;
 
-      if (sample_buffer_ind == (SAMPLE_BUFFER_SIZE - 1)) {
-         sample_full = true;
+      sample_buffer_ind = (sample_buffer_ind + 1) & (SAMPLE_BUFFER_SIZE - 1);
+
+      if (sample_buffer_ind == 0) {
+         sample_full = true;                      // Just wrapped: ring is full
       }
 
       if (((sample_buffer_ind & (HOP_SIZE - 1)) == 0) && sample_full) {
-         thread_flags.set(WINDOW_READY_FLAG);
+         thread_flags.set(WINDOW_READY_FLAG);     // Just finished a hop
       }
-
-      sample_buffer_ind = (sample_buffer_ind + 1) & (SAMPLE_BUFFER_SIZE - 1);
    }
 
    // Thread bodies
@@ -49,6 +54,9 @@ namespace synapse {
 
       while (true) {
          thread_flags.wait_any(DATA_READY_FLAG);
+         #ifdef DEBUG
+            producer_wakeups++;
+         #endif
 
          size_t got = 0;
          do  {
@@ -75,6 +83,9 @@ namespace synapse {
    
       while (true) {
          thread_flags.wait_any(WINDOW_READY_FLAG);
+         #ifdef DEBUG
+            consumer_wakeups++;
+         #endif
 
          {
             ScopedLock<Mutex> lock(data_lock);
@@ -116,4 +127,15 @@ namespace synapse {
 
       return THREAD_OK;
    }
+
+   #ifdef DEBUG
+      uint32_t Get_Producer_Wakeups() { return producer_wakeups; }
+      uint32_t Get_Consumer_Wakeups() { return consumer_wakeups; }
+      
+      void Get_Thread_Stats(uint32_t &prod, uint32_t &cons, uint32_t &overruns) {
+         prod     = producer_wakeups;
+         cons     = consumer_wakeups;
+         overruns = overrun_count;
+      }
+   #endif
 }

@@ -15,6 +15,12 @@ namespace synapse {
    uint8_t Init_Threads();
    // uint8_t Pause_Threads();
    // uint8_t Resume_Threads();
+
+   #ifdef DEBUG
+      uint32_t Get_Producer_Wakeups();
+      uint32_t Get_Consumer_Wakeups();
+         void Get_Thread_Stats(uint32_t &prod, uint32_t &cons, uint32_t &overruns);
+   #endif
 }
 
 #endif

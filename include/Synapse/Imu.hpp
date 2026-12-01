@@ -10,8 +10,7 @@ namespace synapse {
       IMU_ERR_BAD_ID          = (1 << 1),
       IMU_ERR_WRITE           = (1 << 2),
       IMU_ERR_READ            = (1 << 3),
-      IMU_ERR_FIFO_NOT_READY  = (1 << 4),
-      IMU_ERR_FIFO_OVERRUN    = (1 << 5)
+      IMU_ERR_FIFO_OVERRUN    = (1 << 4)
    };
 
    class Imu {
@@ -23,7 +22,7 @@ namespace synapse {
       uint8_t Read_Burst(uint8_t start_reg, uint8_t *buf, size_t len);
 
       uint8_t Fifo_Status(uint16_t &words, bool &overrun);
-      uint8_t Fifo_Align();
+      uint8_t Fifo_Reset();
 
       I2C i2c;
       InterruptIn int1;
