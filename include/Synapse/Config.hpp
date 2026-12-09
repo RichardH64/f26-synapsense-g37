@@ -4,7 +4,7 @@
 #include <mbed.h>
 #include <chrono>
 
-//#define DEBUG
+#define DEBUG
 
 namespace synapse {
    using mbed::I2C;

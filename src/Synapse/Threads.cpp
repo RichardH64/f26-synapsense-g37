@@ -27,6 +27,12 @@ namespace synapse {
    static uint32_t   overrun_count;
    static Sample     sample_arr[SAMPLE_BUFFER_SIZE];
 
+   // Classifier output shared with loop()
+   static Mutex      decision_lock;
+   static Decision   latest_decision;
+   static bool       decision_fresh = false;
+   static bool       alert_pending  = false;
+
    static void On_Imu_Data_Ready() {
       thread_flags.set(DATA_READY_FLAG);
    }
@@ -80,6 +86,7 @@ namespace synapse {
 
    static void IMU_consumer_thread() {
       static Sample local_sample_arr[SAMPLE_BUFFER_SIZE];
+      static Decision decision;
    
       while (true) {
          thread_flags.wait_any(WINDOW_READY_FLAG);
@@ -97,7 +104,14 @@ namespace synapse {
             memcpy(&local_sample_arr[first], &sample_arr[0], second * sizeof(sample_arr[0]));
          }
 
-         // TODO: Analyze buffer
+         Classify_Window(local_sample_arr, decision);
+
+         {
+            ScopedLock<Mutex> lock(decision_lock);
+            latest_decision = decision;
+            decision_fresh  = true;
+            if (decision.new_alert) alert_pending = true;   // never lose an alert
+         }
       }
    }
 
@@ -126,6 +140,16 @@ namespace synapse {
       thread_flags.set(DATA_READY_FLAG);
 
       return THREAD_OK;
+   }
+
+   bool Take_Decision(Decision &out, bool &alert) {
+      ScopedLock<Mutex> lock(decision_lock);
+      if (!decision_fresh) return false;
+      out   = latest_decision;
+      alert = alert_pending;
+      decision_fresh = false;
+      alert_pending  = false;
+      return true;
    }
 
    #ifdef DEBUG

@@ -2,7 +2,7 @@
 #define SYNAPSE_THREADS_HPP_
 
 #include "Synapse/Types.hpp"
-
+#include "Synapse/Classifier.hpp" 
 #include <mbed.h>
 
 namespace synapse {   
@@ -15,6 +15,10 @@ namespace synapse {
    uint8_t Init_Threads();
    // uint8_t Pause_Threads();
    // uint8_t Resume_Threads();
+
+   // Called from loop(): returns true if a new window was classified since the last call.
+   // alert is true if that window (or one before it) fired a seizure alert.
+   bool Take_Decision(Decision &out, bool &alert);
 
    #ifdef DEBUG
       uint32_t Get_Producer_Wakeups();
